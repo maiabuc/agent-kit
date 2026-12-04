@@ -1,0 +1,26 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+      - name: repo checks
+        run: python3 scripts/check.py
+      - name: install / uninstall smoke test
+        run: |
+          export HOME="$(mktemp -d)"
+          mkdir -p "$HOME/memory" && echo "# prefs" > "$HOME/memory/preferences.md"
+          scripts/install.sh --dry-run
+          scripts/install.sh
+          scripts/install.sh | grep -q "nothing to do"
+          test -L "$HOME/.claude/CLAUDE.md"
+          scripts/uninstall.sh
+          test ! -e "$HOME/.claude/CLAUDE.md"

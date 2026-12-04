@@ -1,0 +1,17 @@
+# Model IDs from https://openrouter.ai/models. Review monthly.
+# Switching provider = editing a model string here, then re-running install.sh.
+tiers:
+  cheap:
+    model: TBD
+    use_for: [summaries, commit messages, compaction, simple questions]
+  code:
+    model: TBD
+    use_for: [implementation, refactoring, debugging]
+  reason:
+    model: TBD
+    use_for: [architecture, specs, hard bugs]
+  free:
+    model: TBD   # a ":free" variant
+    use_for: [experiments, eval smoke tests]
+budget:
+  monthly_usd: TBD   # to confirm

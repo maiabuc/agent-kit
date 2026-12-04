@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+evals/results/
+__pycache__/
+.DS_Store
