@@ -29,11 +29,16 @@ Undo with `scripts/uninstall.sh` (removes only our symlinks, restores backups).
 | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md` | symlinks to the rendered rules |
 | `~/.agents/skills/<name>`, `~/.claude/skills/<name>` | symlinks to `skills/<name>` |
 | `~/.config/opencode/opencode.json` | rendered from `harnesses/opencode/opencode.json.tmpl` only if missing and models are set |
+| `~/.config/opencode/plugins/agent-kit.js` | symlink to the rendered OpenCode plugin (enforcement, token snapshots) |
+| `~/.claude/settings.json` | `SessionStart` + `Stop` hooks added (other settings kept, backup written) |
 | `~/.config/agent-kit/.env` | copy of `.env.example`, only if missing |
 
 ## How preferences load
 Precedence: **current message > project `preferences.md` > root `preferences.md` > global rules**.
-At session start the agent reads `<memory>/preferences.md`, then `<memory>/projects/<repo-name>/preferences.md` and `README.md`. Everything else is opened only when the task needs it.
+At session start the hot memory is loaded: `<memory>/preferences.md`, then the project's `preferences.md` and `README.md`. The project is the one whose folder name, or `INDEX.md` Repos column, matches the current git repo. Everything else is opened only when the task needs it.
+
+## How the rules are enforced
+Rules alone depend on the model. Hooks (`scripts/memory_hook.py`) make the key parts deterministic: hot memory is injected at session start, pending memory changes are checked, committed and pushed at the end of every turn, and after each new code commit the agent is stopped once and asked to update memory. Details: `harnesses/README.md`.
 
 ## Switching model or provider
 Edit a model string in `models/routing.yaml` (IDs from openrouter.ai/models), then re-run `scripts/install.sh`. An existing `opencode.json` is never overwritten; install prints the keys to change.
@@ -52,13 +57,20 @@ Create `skills/<kebab-name>/SKILL.md` with `name` (= folder name) and `descripti
 | adr | record a costly decision as `Chose X over Y because…` |
 | feedback | log a rating or correction to `feedback.md` |
 | commit-message | Conventional Commits from the staged diff |
+| review | check a change against spec, decisions, impact and docs before committing |
+| token-log | add the task's token usage / cost to its log entry |
+| research | criteria-first comparisons with sources and a pick |
+| assistant | calendar, scheduling and message drafts, confirming before any write |
+| iot | boards, wiring, power and firmware with explicit assumptions |
+| school | coursework deliverables within the course's constraints |
 
 ## Scripts
 | Script | Does |
 |---|---|
 | `install.sh` / `uninstall.sh` | link / unlink everything (`--dry-run` supported) |
 | `compact.py` | monthly memory review: proposes promotions, removals and log roll-ups; you approve each |
-| `token_report.py` | OpenRouter usage and limit, feedback counts for the last 30 days |
+| `token_report.py` | OpenRouter usage and limit; `--by-task` one row per session (tokens, cost, project); `--current` one line for the log |
+| `memory_hook.py` | session-start / end-of-turn hooks that enforce the memory rules |
 | `run_evals.py` | send `evals/prompts/*` to chosen models, save answers next to grading criteria |
 | `check.py` | CI checks: skill frontmatter, rules < 2,000 tokens, no secrets, no forbidden words (`AGENT_KIT_FORBIDDEN_WORDS`) |
 

@@ -35,6 +35,11 @@ unlink_ours() {
 
 unlink_ours "$CFG/opencode/AGENTS.md"
 unlink_ours "$HOME/.claude/CLAUDE.md"
+unlink_ours "$CFG/opencode/plugins/agent-kit.js"
+dry_flag=()
+(( DRY )) && dry_flag=(--dry-run)
+hooks_out=$(python3 "$KIT/scripts/memory_hook.py" claude-settings remove "${dry_flag[@]}")
+if [[ -n $hooks_out ]]; then echo "$hooks_out"; changed=1; fi
 for base in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
   [[ -d $base ]] || continue
   for dst in "$base"/*; do unlink_ours "$dst"; done

@@ -119,7 +119,7 @@ TODAY = datetime.date.today().isoformat()
 MARKER_RE = re.compile(r"<!-- compacted: [^>]* -->")
 LESSON_RE = re.compile(r"^- .+ \(seen: (\d+), last: \d{4}-\d{2}-\d{2}\)$")
 LOG_ENTRIES_MAX = 20
-LIMITS = {"rules_tokens": 2000, "prefs_tokens": 800, "readme_words": 400}
+LIMITS = {"rules_tokens": 2000, "prefs_tokens": 1500, "readme_words": 400}
 
 PROMPT = """You maintain an AI agent's Markdown memory. Propose the fewest, shortest changes.
 Rules:

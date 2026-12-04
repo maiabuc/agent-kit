@@ -56,6 +56,14 @@ link() {
   note "link    $dst -> $src"
 }
 
+# Render a template: replaces {{MEMORY_DIR}}, {{KIT_DIR}}, {{CODE_MODEL}}, {{CHEAP_MODEL}}.
+render() {
+  MEMORY_DIR=$MEMORY_DIR KIT_DIR=$KIT CODE=${code_model:-} CHEAP=${cheap_model:-} awk '{
+    gsub(/\{\{MEMORY_DIR\}\}/, ENVIRON["MEMORY_DIR"]); gsub(/\{\{KIT_DIR\}\}/, ENVIRON["KIT_DIR"])
+    gsub(/\{\{CODE_MODEL\}\}/, ENVIRON["CODE"]); gsub(/\{\{CHEAP_MODEL\}\}/, ENVIRON["CHEAP"]); print
+  }' "$1"
+}
+
 # Read tiers.<tier>.model from models/routing.yaml (flat YAML, no parser needed).
 tier_model() {
   awk -v tier="$1" '
@@ -66,8 +74,10 @@ tier_model() {
 }
 
 # 1. Render global rules.
-if MEMORY_DIR=$MEMORY_DIR awk '{ gsub(/\{\{MEMORY_DIR\}\}/, ENVIRON["MEMORY_DIR"]); print }' \
-     "$KIT/templates/AGENTS.global.md.tmpl" | write_if_changed "$RULES"; then
+code_model=$(tier_model code)
+cheap_model=$(tier_model cheap)
+
+if render "$KIT/templates/AGENTS.global.md.tmpl" | write_if_changed "$RULES"; then
   note "render  $RULES (memory: $MEMORY_DIR)"
 fi
 
@@ -84,19 +94,27 @@ done
 
 # 4. OpenCode config: create once, never overwrite.
 oc="$CFG/opencode/opencode.json"
-code_model=$(tier_model code)
-cheap_model=$(tier_model cheap)
 if [[ -e $oc ]]; then
-  info "$oc exists, not touched; merge these keys by hand: \$schema, model=openrouter/$code_model, small_model=openrouter/$cheap_model, provider.openrouter.options.apiKey={env:OPENROUTER_API_KEY}"
+  info "$oc exists, not touched; merge these keys by hand: \$schema, model=openrouter/$code_model, small_model=openrouter/$cheap_model, provider.openrouter.options.apiKey={env:OPENROUTER_API_KEY}, instructions=[$MEMORY_DIR/preferences.md]"
 elif [[ -z $code_model || -z $cheap_model || $code_model == TBD || $cheap_model == TBD ]]; then
   info "$oc not created yet: fill tiers.code and tiers.cheap in models/routing.yaml, then re-run"
 else
-  CODE=$code_model CHEAP=$cheap_model awk '{
-    gsub(/\{\{CODE_MODEL\}\}/, ENVIRON["CODE"]); gsub(/\{\{CHEAP_MODEL\}\}/, ENVIRON["CHEAP"]); print
-  }' "$KIT/harnesses/opencode/opencode.json.tmpl" | write_if_changed "$oc" && note "render  $oc"
+  render "$KIT/harnesses/opencode/opencode.json.tmpl" | write_if_changed "$oc" && note "render  $oc"
 fi
 
-# 5. Secrets file: create once with 600, never overwrite.
+# 5. Enforcement hooks: OpenCode plugin, Claude Code SessionStart/Stop hooks.
+plugin="$AK/opencode/agent-kit.js"
+if render "$KIT/harnesses/opencode/agent-kit.js.tmpl" | write_if_changed "$plugin"; then
+  note "render  $plugin"
+fi
+link "$plugin" "$CFG/opencode/plugins/agent-kit.js"
+dry_flag=()
+(( DRY )) && dry_flag=(--dry-run)
+while IFS= read -r line; do
+  [[ -n $line ]] && note "${line#\[dry-run\] }"
+done < <(python3 "$KIT/scripts/memory_hook.py" claude-settings add "${dry_flag[@]}")
+
+# 6. Secrets file: create once with 600, never overwrite.
 if [[ ! -e $AK/.env ]]; then
   run mkdir -p "$AK"
   run install -m 600 "$KIT/.env.example" "$AK/.env"

@@ -1,0 +1,37 @@
+// agent-kit plugin for OpenCode: same enforcement as the Claude Code hooks.
+// Rendered by scripts/install.sh, linked into ~/.config/opencode/plugins/.
+// Verified (OpenCode docs): plugin shape, `$` (Bun shell), events session.created / session.idle.
+// Unverified: client.session.prompt (hands the reminder back to the agent); falls back to a log line.
+const HOOK = "{{KIT_DIR}}/scripts/memory_hook.py"
+const REPORT = "{{KIT_DIR}}/scripts/token_report.py"
+
+export const AgentKit = async ({ client, $, directory }) => {
+  const lastPrompt = new Map()
+  const hook = (args, sid) =>
+    $`python3 ${HOOK} ${args} < ${new Response(JSON.stringify({ session_id: sid, cwd: directory }))}`
+      .quiet().nothrow().text()
+  const snapshot = (sid) =>
+    $`python3 ${REPORT} --snapshot ${sid} --cwd ${directory} --harness opencode`.quiet().nothrow()
+
+  return {
+    event: async ({ event }) => {
+      const sid = event.properties?.sessionID ?? event.properties?.info?.id
+      if (!sid) return
+      if (event.type === "session.created") {
+        await snapshot(sid)
+        await hook(["start"], sid) // records the session start; preferences load via opencode.json "instructions"
+      }
+      if (event.type === "session.idle") {
+        await snapshot(sid)
+        const reason = (await hook(["stop", "--plain"], sid)).trim()
+        if (!reason || lastPrompt.get(sid) === reason) return
+        lastPrompt.set(sid, reason)
+        try {
+          await client.session.prompt({ path: { id: sid }, body: { parts: [{ type: "text", text: reason }] } })
+        } catch {
+          await client.app?.log?.({ body: { service: "agent-kit", level: "warn", message: reason } })
+        }
+      }
+    },
+  }
+}

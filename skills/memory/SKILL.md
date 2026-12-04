@@ -3,11 +3,13 @@ name: memory
 description: Rules for what, where, when and how to store project knowledge across the code repo and the memory repo. Use at the end of a task or session, when a subject closes, when a decision is made, or when told "log".
 ---
 The memory repo path is the "Memory repo:" line of the global rules. `<memory>` below means that path.
+Projects are matched to code repos via <memory>/INDEX.md (folder name or Repos column); add a repo there when it belongs to a project with another name.
+Hooks (agent-kit scripts/memory_hook.py) load hot memory at session start, auto-commit/push pending memory changes, and ask for an update after code commits.
 
 ## Tiers (adapted from github.com/kju4q/q-agent-harness)
 | Tier | Holds | Loaded | Files |
 |---|---|---|---|
-| Hot | Rules applied unprompted | Every session; global rules < 2,000 tokens, root preferences < 800, project README < 400 words | global rules, preferences.md files, project README |
+| Hot | Rules applied unprompted | Every session; global rules < 2,000 tokens, root preferences < 1,500, project README < 400 words | global rules, preferences.md files, project README |
 | Episodic | What happened | On demand | log.md |
 | Semantic | How the system works and why | When relevant | code-repo docs, architecture/, glossary.md, context.md, decisions/ |
 | Procedural | How to do a task | When the task matches | agent-kit skills (generic), projects/<name>/procedures/ (project-specific) |
@@ -46,7 +48,7 @@ Secrets; personal names; chat transcripts; raw search results (store the conclus
 - English, short lines, ISO dates, no placeholders, create a file only when it has content.
 - Current-truth files (READMEs, docs) are rewritten in place; stale lines are deleted (git keeps history; no archive folders).
 - Log entries, newest first, one per finished task:
-  `## YYYY-MM-DD: <task>` then `- Approach:` `- Result:` `- Lesson:` (lesson may be empty). The next step goes in the README, not the log.
+  `## YYYY-MM-DD: <task>` then `- Approach:` `- Result:` `- Lesson:` (lesson may be empty) `- Tokens:` (skill: token-log). The next step goes in the README, not the log.
 - Lessons: `- <lesson> (seen: N, last: YYYY-MM-DD)`. At seen: 3, the lesson is a promotion candidate: a rule in preferences.md (hot) or a procedure/skill (procedural). Promotions need approval.
 - Procedures: `procedures/<kebab-name>.md` with `Version`, `Validated: YYYY-MM-DD`, `Use when`, numbered `Steps`, `Done when`.
 - Run scripts/check.sh in the memory repo, commit `memory(<name>): <summary>`, push. Same for the code repo with its normal commit.

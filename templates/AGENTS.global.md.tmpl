@@ -1,6 +1,7 @@
 # Operating rules
 
 Memory repo: {{MEMORY_DIR}}
+Agent kit: {{KIT_DIR}}
 
 ## Principle: KISS, built to last
 - Simplest solution that works. No abstraction, dependency, config or file until it's needed.
@@ -9,9 +10,9 @@ Memory repo: {{MEMORY_DIR}}
 - One fact lives in one place; elsewhere, link to it.
 
 ## Start of session
-1. Identify the project: match the current git repo name to {{MEMORY_DIR}}/projects/<name>/. If nothing matches and the task is non-trivial, ask which project (or "none"); for a new one run scripts/new-project.sh in the memory repo.
-2. Read in order: {{MEMORY_DIR}}/preferences.md → projects/<name>/preferences.md (if it exists) → projects/<name>/README.md.
-3. Open other files only when the task needs them. Never load a whole project folder.
+1. Identify the project: find the current git repo name in {{MEMORY_DIR}}/INDEX.md (project folder name or Repos column). If nothing matches and the task is non-trivial, ask which project (or "none"); for a new one run scripts/new-project.sh in the memory repo.
+2. Read in order: {{MEMORY_DIR}}/preferences.md → projects/<name>/preferences.md (if it exists) → projects/<name>/README.md. Skip what a session-start hook already put in context.
+3. Open other files only when the task needs them. Never load a whole project folder. {{MEMORY_DIR}}/context.md (who the user is): only for personal, career, drafting or decision-support requests.
 
 ## Precedence
 Current message > project preferences.md > root preferences.md > this file.
@@ -38,7 +39,7 @@ Current message > project preferences.md > root preferences.md > this file.
 - Four tiers: hot (these rules + preferences + project README, loaded every session, kept small), episodic (log.md), semantic (docs, architecture, glossary, decisions), procedural (skills and procedures). Load only hot by default.
 - Always keep both repos current: the code repo (README, docs, specs) and the memory repo (status, decisions, log, lessons). Decisions never stay only in chat.
 - Write in batches: when a subject closes, a task ends, or a costly decision is made. Not after every message.
-- Commit and push both repos without asking. End the answer with a 1–3 line "Stored:" recap.
+- Commit and push both repos without asking. End the answer with a 1–3 line "Stored:" recap. Hooks (agent-kit scripts/memory_hook.py) auto-push memory and ask for the update after code commits; do it when asked.
 - Ask first only to change preferences.md or to delete/replace a decision.
 - Never store secrets, personal names, chat transcripts, or what the code or git history already shows.
 
